@@ -1,0 +1,241 @@
+---
+title: "Time Series Homework: Chapter 6 Lesson 1 Key"
+subtitle: "Please_put_your_name_here"
+format: 
+  html:
+    embed-resources: true
+    toc: true
+---
+
+```{r, message=FALSE, warning=FALSE}
+pacman::p_load(
+  tidyverse,  # ggplot, mutate(), cleaning...
+  tsibble,    # as_tsibble()
+  fable,      # model(...), forecast(), tidy(), glance()...
+  feasts,     # ACF(), PACF()
+  ggtime,     # autoplot() for tsibbles
+  rio,        # import()
+  pander,     # pander() markdown tables
+  patchwork   # + and / for ggplots
+)
+```
+
+## Questions
+
+### Question 1 - Stationary Model Comparison (20 points)
+
+We have worked with AR(p), MA(q), ARMA(p,q) stochastic processes. The theoretical ACF and PACF functions of each model can help us identify which of the three models would be a good fit for a particular time series. From the Time Series Notebook:
+
+::: {.callout-note icon="false" title="Theoretical ACF and PACF Behavior"}
++--------------+------------------------+------------------------+--------------+
+|              | AR(p)                  | MA(q)                  | ARMA(p,q)    |
++==============+========================+========================+==============+
+| ACF          | Tails off              | Cuts off after lag $q$ | Tails off    |
++--------------+------------------------+------------------------+--------------+
+| PACF         | Cuts off after lag $p$ | Tails off              | Tails off    |
++--------------+------------------------+------------------------+--------------+
+:::
+
+The table above summarizes the theoretical functions. Each time series is a realization of the stochastic process, so our sample estimates of these functions might be different. The following questions will walk you through the simulation of each of them to illustrate this point.
+
+```{r}
+#| code-summary: "AR(3) Simulation"
+#| code-fold: true
+
+n <- 10000             # Number of observations
+p <- c(0.5, 0.3, 0.1)  # AR coefficients
+set.seed(123)          # Setting seed for reproducibility
+
+# Simulate the AR(3) process
+ar3 <- arima.sim(n = n, model = list(ar = p), sd = 1)
+
+# Convert to tsibble
+ar3_ts <- tibble(index = 1:n, value = ar3) |> as_tsibble(index = index)
+```
+
+```{r}
+#| code-summary: "MA(3) Simulation"
+#| code-fold: true
+
+n <- 10000               # Number of observations
+q <- c(-0.7, -0.5, 0.2)  # MA coefficients
+set.seed(123)            # For reproducibility
+
+# Simulate the MA(3) process
+ma3 <- arima.sim(n = n, model = list(ma = q), sd = 1)
+
+# Convert to tsibble
+ma3_ts <- tibble(index = 1:n, value = ma3) |> as_tsibble(index = index)
+```
+
+##### a) Plot the ACFs for the AR(3) and MA(3) simulations side by side.
+
+::: {.callout-note title="Answer" icon="false"}
+```{r}
+par(mfrow=c(1,2))
+acf(ar3)
+acf(ma3)
+```
+:::
+
+##### b) Plot the PACFs for the AR(3) and MA(3) simulations side by side.
+
+::: {.callout-note title="Answer" icon="false"}
+```{r}
+par(mfrow=c(1,2))
+pacf(ar3)
+pacf(ma3)
+```
+:::
+
+##### c) Does the theoretical ACF and PACF functions described above in Table 1 match with the plots you created? Please change the seed and sample size for the simulation multiple times before answering this question.
+
+::: {.callout-note title="Answer" icon="false"}
+Yes. With $n = 10000$, the AR(3) ACF tails off while its PACF cuts off after lag 3, and the MA(3) ACF cuts off after lag 3 while its PACF tails off. Changing the seed moves individual bars slightly, but the pattern is the same every time.
+
+Shrinking the sample size (e.g., $n = 100$) makes things murkier. The significance bounds ($\pm 1.96/\sqrt{n}$) widen, so small true correlations, such as the AR(3) PACF at lag 3 ($\phi_3 = 0.1$), can fall inside the bounds and the process looks like an AR(2). Random spikes beyond the cutoff can also poke outside the bounds. The theoretical table describes the population; any one sample is only an estimate of it.
+:::
+
+### Question 2 - Experimentation
+
+#### a) Go back to the simulation and change the parameters used in the AR process. Show that your new parameters are stationary.
+
+::: {.callout-note title="Answer" icon="false"}
+```{r}
+p <- c(0.6, -0.3, 0.2)  # New AR coefficients
+
+# Characteristic polynomial: 1 - 0.6x + 0.3x^2 - 0.2x^3
+abs(polyroot(c(1, -p)))
+```
+
+All roots of the characteristic polynomial $1 - \phi_1 x - \phi_2 x^2 - \phi_3 x^3$ are greater than 1 in absolute value, so the AR process is stationary.
+:::
+
+#### b.) Go back to the simulation and change the parameters used in the MA process. Show that the new parameters are invertible.
+
+::: {.callout-note title="Answer" icon="false"}
+```{r}
+q <- c(0.4, 0.3, -0.2)  # New MA coefficients
+
+# MA polynomial: 1 + 0.4x + 0.3x^2 - 0.2x^3
+abs(polyroot(c(1, q)))
+```
+
+All roots of the MA polynomial $1 + \theta_1 x + \theta_2 x^2 + \theta_3 x^3$ are greater than 1 in absolute value, so the MA process is invertible.
+:::
+
+#### c.) Plot the acf and pacf of the new simulations. Are the charts still consistent with the table above?
+
+:::: {.callout-note title="Answer" icon="false"}
+::: panel-tabset
+## Base R
+
+```{r}
+set.seed(123)
+
+new_ar3 <- arima.sim(n, model = list(ar = p))
+new_ma3 <- arima.sim(n, model = list(ma = q))
+
+par(mfrow=c(2,2))
+acf(new_ar3)
+pacf(new_ar3)
+acf(new_ma3)
+pacf(new_ma3)
+```
+
+## Tidyverts
+
+```{r}
+new_ar3_ts <- tibble(index = 1:n, value = new_ar3) |> as_tsibble(index = index)
+new_ma3_ts <- tibble(index = 1:n, value = new_ma3) |> as_tsibble(index = index)
+
+ar3_acf <- new_ar3_ts |> 
+  ACF(value) |> 
+  autoplot() +
+  labs(
+    title = "AR(3) Process",
+    subtitle = paste0("Parameters: ", p[1], ", ", p[2], ", ", p[3]),
+    y = "ACF",
+    x = NULL
+  ) +
+  theme_minimal()
+
+ar3_pacf <- new_ar3_ts |> 
+  PACF(value) |> 
+  autoplot() +
+  labs(
+    y = "PACF",
+    x = NULL
+  ) +
+  theme_minimal()
+
+ma3_acf <- new_ma3_ts |> 
+  ACF(value) |> 
+  autoplot() +
+  labs(
+    title = "MA(3) Process",
+    subtitle = paste0("Parameters: ", q[1], ", ", q[2], ", ", q[3]),
+    y = "ACF",
+    x = "Lag"
+  ) +
+  theme_minimal()
+
+ma3_pacf <- new_ma3_ts |> 
+  PACF(value) |> 
+  autoplot() +
+  labs(
+    y = "PACF",
+    x = "Lag"
+  ) +
+  theme_minimal()
+
+(ar3_acf + ar3_pacf) / (ma3_acf + ma3_pacf)
+```
+:::
+
+Yes. The AR(3) PACF still cuts off after lag 3 and its ACF tails off. The negative $\phi_2$ shows up as a negative PACF at lag 2 and a quicker decay in the ACF. The MA(3) ACF still cuts off after lag 3 and its PACF tails off.
+::::
+
+#### d.) Pick parameters for the MA process that would make the ACF and PACF charts difficult to interpret according to the table. Why do you think those parameter values are problematic?
+
+::: {.callout-note title="Answer" icon="false"}
+```{r}
+n <- 10000
+q <- c(0.7,-0.4, 0.6)  # New MA coefficients
+set.seed(123)
+
+hard_ma3 <- arima.sim(n = n, model = list(ma = q), sd = 1)
+
+par(mfrow=c(1,2))
+acf(hard_ma3)
+pacf(hard_ma3)
+
+# Theoretical values, for reference
+round(ARMAacf(ma = q, lag.max = 6), 3)
+round(ARMAacf(ma = q, lag.max = 6, pacf = TRUE), 3)
+```
+
+The coefficients largely cancel each other at lags 1 and 2. The theoretical ACF is only about 0.09 at lag 1 and 0.01 at lag 2, with a single large spike at lag 3. The PACF also has one dominant spike at lag 3, and its later values are small. Read against the table, both plots look like they "cut off" after lag 3, so the series could pass for an AR(3) (or even a seasonal process) as easily as an MA(3).
+
+These parameters also make the process non-invertible: `abs(polyroot(c(1, q)))` has a root of about 0.75. A non-invertible MA has the same ACF as an invertible one with different coefficients, so the ACF/PACF alone can't pin down which model produced the data.
+:::
+
+### Rubric
+
+|  |  |  |
+|---|---|---|
+| **Criteria** | **Mastery (5)** | **Incomplete (0)** |
+| **Question 1a: ACF Plots** | Students produce clear and well-labeled plots of the autocorrelation functions (ACFs) for the AR(3) and MA(3) simulations. | Submissions have low-quality visualizations or unclear labeling. |
+|  | **Mastery (5)** | **Incomplete (0)** |
+| **Question 1b: PACF Plots** | Students produce clear and well-labeled plots of the partial autocorrelation functions (PACFs) for the AR(3) and MA(3) simulations. | Submissions have low-quality visualizations or unclear labeling. |
+|  | **Mastery (10)** | **Incomplete (0)** |
+| **Question 1c: Evaluation of Theoretical Functions** | Students contrast the theoretical description provided in the question prompt and compare it with the plots they created from multiple simulations with different seeds. They accurately identify and explain any discrepancies or agreements between the theoretical description and the observed patterns in the plots. Their analysis demonstrates a clear understanding of sampling distributions and their representations on ACF and PACF plots. | Students contrast doesn't provide sufficient evidence of understanding of simulation procedures or the theoretical understanding of ACF and PACF. There is not enough content to evaluation whether students understand the sampling process and estimation of ACF and PACF. |
+|  | **Mastery (10)** | **Incomplete (0)** |
+| **Question 2a: Stationary AR Parameters** | Students choose new AR parameters, correctly verify stationarity using the characteristic equation, and clearly explain the evidence. | The parameters are not changed, stationarity is not correctly verified, or the supporting explanation is missing. |
+|  | **Mastery (10)** | **Incomplete (0)** |
+| **Question 2b: Invertible MA Parameters** | Students choose new MA parameters, correctly verify invertibility, and clearly explain the evidence. | The parameters are not changed, invertibility is not correctly verified, or the supporting explanation is missing. |
+|  | **Mastery (10)** | **Incomplete (0)** |
+| **Question 2c: New ACF and PACF Evaluation** | Students plot the ACF and PACF of the new simulations and thoughtfully compare the observed patterns with the theoretical descriptions. | The plots are missing or incorrect, or the comparison with the theoretical patterns is unsupported. |
+|  | **Mastery (20)** | **Incomplete (0)** |
+| **Question 2d: Difficult MA Example** | Students construct a defensible MA example whose ACF and PACF are difficult to interpret and explain how the selected parameter values create the ambiguity. | The example is not difficult to interpret, or the explanation does not connect the selected parameters to the observed patterns. |
+| **Total Points** | **70** |  |
