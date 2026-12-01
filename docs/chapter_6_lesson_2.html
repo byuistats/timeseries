@@ -1068,7 +1068,7 @@ Figure&nbsp;1: Time plot of the monthly mean daily high temperatures in Rexburg 
         \Delta\beta_{12} , &amp; t = 12, 24, 36, \ldots ~~~~ (December)
       \end{cases}
 \end{align*}\]</span></p>
-<p>However <span class="math inline">\(\hat\beta_1=0.688\)</span> is for our normalized time variable. If we want to put it in terms of changes each month we would divide our estimate by <span class="math inline">\(\sigma_t\)</span> (getting an estimate of 0.0124). If we would want it in terms of changes each year we would multiply by 12 (getting an estimate of 0.148).</p>
+<p>However <span class="math inline">\(\beta_1\)</span> is for our normalized time variable. If we want to put it in terms of changes each month we would divide our estimate by <span class="math inline">\(\sigma_t\)</span> (getting an estimate of 0.0124). If we would want it in terms of changes each year we would multiply by 12 (getting an estimate of 0.148).</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -2997,6 +2997,802 @@ Figure&nbsp;31: Partial correlogram of the residuals from the ARMA model fitted 
 </div>
 <div class="callout-body-container callout-body">
 <p><a href="https://byuistats.github.io/timeseries/homework/homework_6_2.qmd" download="homework_6_2.qmd"> homework_6_2.qmd </a></p>
+</div>
+</div>
+<p><a href="javascript:showhide('Solutions1')" style="font-size:.8em;">Small-Group Activity: Industrial Electricity Consumption in Texas</a></p>
+<div id="Solutions1" style="display:none;">
+<!-- Check Your Understanding -->
+<div class="callout callout-style-default callout-tip no-icon callout-titled" title="Check Your Understanding">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Check Your Understanding
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li>Select an appropriate model to fit the time series using the AIC, AICc, or BIC critera.</li>
+</ul>
+<p>We model the natural logarithm of the electricity use, which keeps the size of the seasonal swings roughly constant as the level of the series changes. We compare regression models with a linear, quadratic, and cubic trend, each with a seasonal indicator for the month.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb63"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Use a yearmonth index so the series is recognized as regular monthly data</span></span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a>elec_sol_ts <span class="ot">&lt;-</span> elec_ts <span class="sc">|&gt;</span></span>
+<span id="cb63-3"><a href="#cb63-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">month =</span> <span class="fu">yearmonth</span>(month)) <span class="sc">|&gt;</span></span>
+<span id="cb63-4"><a href="#cb63-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tsibble</span>(<span class="at">index =</span> month)</span>
+<span id="cb63-5"><a href="#cb63-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb63-6"><a href="#cb63-6" aria-hidden="true" tabindex="-1"></a>elec_lm <span class="ot">&lt;-</span> elec_sol_ts <span class="sc">|&gt;</span></span>
+<span id="cb63-7"><a href="#cb63-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">model</span>(</span>
+<span id="cb63-8"><a href="#cb63-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">linear    =</span> <span class="fu">TSLM</span>(<span class="fu">log</span>(megawatthours) <span class="sc">~</span> std_t <span class="sc">+</span> month_index),</span>
+<span id="cb63-9"><a href="#cb63-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">quadratic =</span> <span class="fu">TSLM</span>(<span class="fu">log</span>(megawatthours) <span class="sc">~</span> std_t <span class="sc">+</span> <span class="fu">I</span>(std_t<span class="sc">^</span><span class="dv">2</span>) <span class="sc">+</span> month_index),</span>
+<span id="cb63-10"><a href="#cb63-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">cubic     =</span> <span class="fu">TSLM</span>(<span class="fu">log</span>(megawatthours) <span class="sc">~</span> std_t <span class="sc">+</span> <span class="fu">I</span>(std_t<span class="sc">^</span><span class="dv">2</span>) <span class="sc">+</span> <span class="fu">I</span>(std_t<span class="sc">^</span><span class="dv">3</span>) <span class="sc">+</span> month_index)</span>
+<span id="cb63-11"><a href="#cb63-11" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb63-12"><a href="#cb63-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb63-13"><a href="#cb63-13" aria-hidden="true" tabindex="-1"></a>elec_lm <span class="sc">|&gt;</span></span>
+<span id="cb63-14"><a href="#cb63-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">glance</span>() <span class="sc">|&gt;</span></span>
+<span id="cb63-15"><a href="#cb63-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(.model, AIC, AICc, BIC) <span class="sc">|&gt;</span></span>
+<span id="cb63-16"><a href="#cb63-16" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">format =</span> <span class="st">"html"</span>, <span class="at">align =</span> <span class="st">'cccc'</span>, <span class="at">escape =</span> <span class="cn">FALSE</span>, <span class="at">width =</span> <span class="cn">NA</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb63-17"><a href="#cb63-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable_styling</span>(<span class="at">full_width =</span> <span class="cn">FALSE</span>, <span class="st">"striped"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="table table-striped caption-top table-sm small">
+<thead>
+<tr class="header">
+<th style="text-align: center;" data-quarto-table-cell-role="th">.model</th>
+<th style="text-align: center;" data-quarto-table-cell-role="th">AIC</th>
+<th style="text-align: center;" data-quarto-table-cell-role="th">AICc</th>
+<th style="text-align: center;" data-quarto-table-cell-role="th">BIC</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">linear</td>
+<td style="text-align: center;">-898.7598</td>
+<td style="text-align: center;">-896.0147</td>
+<td style="text-align: center;">-855.0243</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">quadratic</td>
+<td style="text-align: center;">-932.6100</td>
+<td style="text-align: center;">-929.4521</td>
+<td style="text-align: center;">-885.7505</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">-934.0897</td>
+<td style="text-align: center;">-930.4870</td>
+<td style="text-align: center;">-884.1062</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The cubic model has the lowest AICc, so we use it as Model 1. (If AIC or BIC point to a different model, either choice can be defended; a simpler model is usually preferred when the values are close.) The coefficients are:</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a>elec_best_lm <span class="sc">|&gt;</span></span>
+<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tidy</span>() <span class="sc">|&gt;</span></span>
+<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">sig =</span> p.value <span class="sc">&lt;</span> <span class="fl">0.05</span>) <span class="sc">|&gt;</span></span>
+<span id="cb64-4"><a href="#cb64-4" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">format =</span> <span class="st">"html"</span>, <span class="at">align =</span> <span class="st">'ccccccc'</span>, <span class="at">escape =</span> <span class="cn">FALSE</span>, <span class="at">width =</span> <span class="cn">NA</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb64-5"><a href="#cb64-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable_styling</span>(<span class="at">full_width =</span> <span class="cn">FALSE</span>, <span class="st">"striped"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="table table-striped caption-top table-sm small">
+<thead>
+<tr class="header">
+<th style="text-align: center;" data-quarto-table-cell-role="th">.model</th>
+<th style="text-align: center;" data-quarto-table-cell-role="th">term</th>
+<th style="text-align: center;" data-quarto-table-cell-role="th">estimate</th>
+<th style="text-align: center;" data-quarto-table-cell-role="th">std.error</th>
+<th style="text-align: center;" data-quarto-table-cell-role="th">statistic</th>
+<th style="text-align: center;" data-quarto-table-cell-role="th">p.value</th>
+<th style="text-align: center;" data-quarto-table-cell-role="th">sig</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">(Intercept)</td>
+<td style="text-align: center;">16.0241320</td>
+<td style="text-align: center;">0.0166373</td>
+<td style="text-align: center;">963.1435376</td>
+<td style="text-align: center;">0.0000000</td>
+<td style="text-align: center;">TRUE</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">std_t</td>
+<td style="text-align: center;">0.1241824</td>
+<td style="text-align: center;">0.0114639</td>
+<td style="text-align: center;">10.8324561</td>
+<td style="text-align: center;">0.0000000</td>
+<td style="text-align: center;">TRUE</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">I(std_t^2)</td>
+<td style="text-align: center;">0.0312632</td>
+<td style="text-align: center;">0.0051288</td>
+<td style="text-align: center;">6.0955839</td>
+<td style="text-align: center;">0.0000000</td>
+<td style="text-align: center;">TRUE</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">I(std_t^3)</td>
+<td style="text-align: center;">0.0105440</td>
+<td style="text-align: center;">0.0058924</td>
+<td style="text-align: center;">1.7894224</td>
+<td style="text-align: center;">0.0755249</td>
+<td style="text-align: center;">FALSE</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">month_indexFeb</td>
+<td style="text-align: center;">-0.0710504</td>
+<td style="text-align: center;">0.0223389</td>
+<td style="text-align: center;">-3.1805772</td>
+<td style="text-align: center;">0.0017797</td>
+<td style="text-align: center;">TRUE</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">month_indexMar</td>
+<td style="text-align: center;">0.0168590</td>
+<td style="text-align: center;">0.0223409</td>
+<td style="text-align: center;">0.7546258</td>
+<td style="text-align: center;">0.4516335</td>
+<td style="text-align: center;">FALSE</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">month_indexApr</td>
+<td style="text-align: center;">0.0234555</td>
+<td style="text-align: center;">0.0223443</td>
+<td style="text-align: center;">1.0497297</td>
+<td style="text-align: center;">0.2954977</td>
+<td style="text-align: center;">FALSE</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">month_indexMay</td>
+<td style="text-align: center;">0.0593875</td>
+<td style="text-align: center;">0.0223490</td>
+<td style="text-align: center;">2.6572791</td>
+<td style="text-align: center;">0.0087136</td>
+<td style="text-align: center;">TRUE</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">month_indexJun</td>
+<td style="text-align: center;">0.0791899</td>
+<td style="text-align: center;">0.0223550</td>
+<td style="text-align: center;">3.5423813</td>
+<td style="text-align: center;">0.0005260</td>
+<td style="text-align: center;">TRUE</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">month_indexJul</td>
+<td style="text-align: center;">0.1102712</td>
+<td style="text-align: center;">0.0223623</td>
+<td style="text-align: center;">4.9311188</td>
+<td style="text-align: center;">0.0000021</td>
+<td style="text-align: center;">TRUE</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">month_indexAug</td>
+<td style="text-align: center;">0.1342278</td>
+<td style="text-align: center;">0.0223709</td>
+<td style="text-align: center;">6.0001057</td>
+<td style="text-align: center;">0.0000000</td>
+<td style="text-align: center;">TRUE</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">month_indexSep</td>
+<td style="text-align: center;">0.0832690</td>
+<td style="text-align: center;">0.0223809</td>
+<td style="text-align: center;">3.7205452</td>
+<td style="text-align: center;">0.0002786</td>
+<td style="text-align: center;">TRUE</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">month_indexOct</td>
+<td style="text-align: center;">0.0818855</td>
+<td style="text-align: center;">0.0223921</td>
+<td style="text-align: center;">3.6568846</td>
+<td style="text-align: center;">0.0003506</td>
+<td style="text-align: center;">TRUE</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">month_indexNov</td>
+<td style="text-align: center;">0.0093184</td>
+<td style="text-align: center;">0.0224048</td>
+<td style="text-align: center;">0.4159084</td>
+<td style="text-align: center;">0.6780598</td>
+<td style="text-align: center;">FALSE</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">month_indexDec</td>
+<td style="text-align: center;">0.0107234</td>
+<td style="text-align: center;">0.0224190</td>
+<td style="text-align: center;">0.4783195</td>
+<td style="text-align: center;">0.6331056</td>
+<td style="text-align: center;">FALSE</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<ul>
+<li>Determine the best <span class="math inline">\(ARMA(p,q)\)</span> model for the residuals.</li>
+</ul>
+<p>We start with the acf and pacf of the residuals from Model 1.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb65"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a>elec_best_lm <span class="sc">|&gt;</span></span>
+<span id="cb65-2"><a href="#cb65-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">residuals</span>() <span class="sc">|&gt;</span></span>
+<span id="cb65-3"><a href="#cb65-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ACF</span>() <span class="sc">|&gt;</span></span>
+<span id="cb65-4"><a href="#cb65-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">autoplot</span>(<span class="at">var =</span> .resid)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="chapter_6_lesson_2_files/figure-html/unnamed-chunk-21-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a>elec_best_lm <span class="sc">|&gt;</span></span>
+<span id="cb66-2"><a href="#cb66-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">residuals</span>() <span class="sc">|&gt;</span></span>
+<span id="cb66-3"><a href="#cb66-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">PACF</span>() <span class="sc">|&gt;</span></span>
+<span id="cb66-4"><a href="#cb66-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">autoplot</span>(<span class="at">var =</span> .resid)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="chapter_6_lesson_2_files/figure-html/unnamed-chunk-21-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Next, we fit <span class="math inline">\(ARMA(p,q)\)</span> models with <span class="math inline">\(p, q \in \{0, 1, 2, 3\}\)</span> to the residuals and compare them.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a>elec_arma <span class="ot">&lt;-</span> elec_best_lm <span class="sc">|&gt;</span></span>
+<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">residuals</span>() <span class="sc">|&gt;</span></span>
+<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>.model) <span class="sc">|&gt;</span></span>
+<span id="cb67-4"><a href="#cb67-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">model</span>(</span>
+<span id="cb67-5"><a href="#cb67-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">auto =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">3</span>,<span class="dv">0</span>,<span class="dv">0</span><span class="sc">:</span><span class="dv">3</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)),</span>
+<span id="cb67-6"><a href="#cb67-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">a000 =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)),</span>
+<span id="cb67-7"><a href="#cb67-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">a001 =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">1</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)),</span>
+<span id="cb67-8"><a href="#cb67-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">a002 =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">2</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)),</span>
+<span id="cb67-9"><a href="#cb67-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">a003 =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">3</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)),</span>
+<span id="cb67-10"><a href="#cb67-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">a100 =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)),</span>
+<span id="cb67-11"><a href="#cb67-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">a101 =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">1</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)),</span>
+<span id="cb67-12"><a href="#cb67-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">a102 =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">2</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)),</span>
+<span id="cb67-13"><a href="#cb67-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">a103 =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">3</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)),</span>
+<span id="cb67-14"><a href="#cb67-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">a200 =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">2</span>,<span class="dv">0</span>,<span class="dv">0</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)),</span>
+<span id="cb67-15"><a href="#cb67-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">a201 =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">2</span>,<span class="dv">0</span>,<span class="dv">1</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)),</span>
+<span id="cb67-16"><a href="#cb67-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">a202 =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">2</span>,<span class="dv">0</span>,<span class="dv">2</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)),</span>
+<span id="cb67-17"><a href="#cb67-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">a203 =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">2</span>,<span class="dv">0</span>,<span class="dv">3</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)),</span>
+<span id="cb67-18"><a href="#cb67-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">a300 =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">3</span>,<span class="dv">0</span>,<span class="dv">0</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)),</span>
+<span id="cb67-19"><a href="#cb67-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">a301 =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">3</span>,<span class="dv">0</span>,<span class="dv">1</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)),</span>
+<span id="cb67-20"><a href="#cb67-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">a302 =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">3</span>,<span class="dv">0</span>,<span class="dv">2</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)),</span>
+<span id="cb67-21"><a href="#cb67-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">a303 =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">3</span>,<span class="dv">0</span>,<span class="dv">3</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>))</span>
+<span id="cb67-22"><a href="#cb67-22" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb67-23"><a href="#cb67-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-24"><a href="#cb67-24" aria-hidden="true" tabindex="-1"></a>elec_arma <span class="sc">|&gt;</span></span>
+<span id="cb67-25"><a href="#cb67-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">glance</span>() <span class="sc">|&gt;</span></span>
+<span id="cb67-26"><a href="#cb67-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(.model, sigma2, AIC, AICc, BIC) <span class="sc">|&gt;</span></span>
+<span id="cb67-27"><a href="#cb67-27" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">format =</span> <span class="st">"html"</span>, <span class="at">align =</span> <span class="st">'ccccc'</span>, <span class="at">escape =</span> <span class="cn">FALSE</span>, <span class="at">width =</span> <span class="cn">NA</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb67-28"><a href="#cb67-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable_styling</span>(<span class="at">full_width =</span> <span class="cn">FALSE</span>, <span class="st">"striped"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="table table-striped caption-top table-sm small">
+<thead>
+<tr class="header">
+<th style="text-align: center;" data-quarto-table-cell-role="th">.model</th>
+<th style="text-align: center;" data-quarto-table-cell-role="th">sigma2</th>
+<th style="text-align: center;" data-quarto-table-cell-role="th">AIC</th>
+<th style="text-align: center;" data-quarto-table-cell-role="th">AICc</th>
+<th style="text-align: center;" data-quarto-table-cell-role="th">BIC</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">auto</td>
+<td style="text-align: center;">0.0017819</td>
+<td style="text-align: center;">-579.0040</td>
+<td style="text-align: center;">-578.4822</td>
+<td style="text-align: center;">-560.2602</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">a000</td>
+<td style="text-align: center;">0.0032001</td>
+<td style="text-align: center;">-485.3263</td>
+<td style="text-align: center;">-485.2536</td>
+<td style="text-align: center;">-479.0784</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">a001</td>
+<td style="text-align: center;">0.0020586</td>
+<td style="text-align: center;">-557.9193</td>
+<td style="text-align: center;">-557.7729</td>
+<td style="text-align: center;">-548.5474</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">a002</td>
+<td style="text-align: center;">0.0020236</td>
+<td style="text-align: center;">-559.8684</td>
+<td style="text-align: center;">-559.6230</td>
+<td style="text-align: center;">-547.3726</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">a003</td>
+<td style="text-align: center;">0.0018367</td>
+<td style="text-align: center;">-574.9191</td>
+<td style="text-align: center;">-574.5487</td>
+<td style="text-align: center;">-559.2992</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">a100</td>
+<td style="text-align: center;">0.0018631</td>
+<td style="text-align: center;">-574.6729</td>
+<td style="text-align: center;">-574.5265</td>
+<td style="text-align: center;">-565.3010</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">a101</td>
+<td style="text-align: center;">0.0018666</td>
+<td style="text-align: center;">-573.3671</td>
+<td style="text-align: center;">-573.1218</td>
+<td style="text-align: center;">-560.8713</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">a102</td>
+<td style="text-align: center;">0.0018171</td>
+<td style="text-align: center;">-576.7908</td>
+<td style="text-align: center;">-576.4205</td>
+<td style="text-align: center;">-561.1710</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">a103</td>
+<td style="text-align: center;">0.0017819</td>
+<td style="text-align: center;">-579.0040</td>
+<td style="text-align: center;">-578.4822</td>
+<td style="text-align: center;">-560.2602</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">a200</td>
+<td style="text-align: center;">0.0018710</td>
+<td style="text-align: center;">-572.9769</td>
+<td style="text-align: center;">-572.7315</td>
+<td style="text-align: center;">-560.4810</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">a201</td>
+<td style="text-align: center;">0.0018246</td>
+<td style="text-align: center;">-576.0532</td>
+<td style="text-align: center;">-575.6829</td>
+<td style="text-align: center;">-560.4334</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">a202</td>
+<td style="text-align: center;">0.0017715</td>
+<td style="text-align: center;">-579.9369</td>
+<td style="text-align: center;">-579.4151</td>
+<td style="text-align: center;">-561.1931</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">a203</td>
+<td style="text-align: center;">0.0017805</td>
+<td style="text-align: center;">-578.1229</td>
+<td style="text-align: center;">-577.4229</td>
+<td style="text-align: center;">-556.2552</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">a300</td>
+<td style="text-align: center;">0.0018039</td>
+<td style="text-align: center;">-578.0092</td>
+<td style="text-align: center;">-577.6388</td>
+<td style="text-align: center;">-562.3894</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">a301</td>
+<td style="text-align: center;">0.0017714</td>
+<td style="text-align: center;">-579.9687</td>
+<td style="text-align: center;">-579.4470</td>
+<td style="text-align: center;">-561.2249</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">a302</td>
+<td style="text-align: center;">0.0017802</td>
+<td style="text-align: center;">-578.1461</td>
+<td style="text-align: center;">-577.4461</td>
+<td style="text-align: center;">-556.2783</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">a303</td>
+<td style="text-align: center;">0.0017934</td>
+<td style="text-align: center;">-575.9474</td>
+<td style="text-align: center;">-575.0418</td>
+<td style="text-align: center;">-550.9557</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The model with the lowest AICc is the ARMA(3,1) model. Its coefficients are:</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a>elec_arma <span class="sc">|&gt;</span></span>
+<span id="cb68-2"><a href="#cb68-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="fu">all_of</span>(elec_arma_name)) <span class="sc">|&gt;</span></span>
+<span id="cb68-3"><a href="#cb68-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tidy</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 6
+  .model term      estimate std.error statistic p.value
+  &lt;chr&gt;  &lt;chr&gt;        &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;   &lt;dbl&gt;
+1 a301   ar1      -0.0163     0.249     -0.0656  0.948 
+2 a301   ar2       0.309      0.194      1.59    0.113 
+3 a301   ar3       0.220      0.0866     2.55    0.0118
+4 a301   ma1       0.666      0.257      2.59    0.0103
+5 a301   constant  0.000111   0.00524    0.0212  0.983 </code></pre>
+</div>
+</div>
+<p>To check this model, we look at the acf, pacf, and histogram of its residuals.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a>elec_arma_resid <span class="ot">&lt;-</span> elec_arma <span class="sc">|&gt;</span></span>
+<span id="cb70-2"><a href="#cb70-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="fu">all_of</span>(elec_arma_name)) <span class="sc">|&gt;</span></span>
+<span id="cb70-3"><a href="#cb70-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">residuals</span>()</span>
+<span id="cb70-4"><a href="#cb70-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb70-5"><a href="#cb70-5" aria-hidden="true" tabindex="-1"></a>elec_arma_resid <span class="sc">|&gt;</span></span>
+<span id="cb70-6"><a href="#cb70-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ACF</span>() <span class="sc">|&gt;</span></span>
+<span id="cb70-7"><a href="#cb70-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">autoplot</span>(<span class="at">var =</span> .resid)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="chapter_6_lesson_2_files/figure-html/unnamed-chunk-25-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb71"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a>elec_arma_resid <span class="sc">|&gt;</span></span>
+<span id="cb71-2"><a href="#cb71-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">PACF</span>() <span class="sc">|&gt;</span></span>
+<span id="cb71-3"><a href="#cb71-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">autoplot</span>(<span class="at">var =</span> .resid)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="chapter_6_lesson_2_files/figure-html/unnamed-chunk-25-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a>elec_arma_resid <span class="sc">|&gt;</span></span>
+<span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span></span>
+<span id="cb72-3"><a href="#cb72-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">density =</span> <span class="fu">dnorm</span>(.resid, <span class="fu">mean</span>(.resid), <span class="fu">sd</span>(.resid))) <span class="sc">|&gt;</span></span>
+<span id="cb72-4"><a href="#cb72-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> .resid)) <span class="sc">+</span></span>
+<span id="cb72-5"><a href="#cb72-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_histogram</span>(<span class="fu">aes</span>(<span class="at">y =</span> <span class="fu">after_stat</span>(density)),</span>
+<span id="cb72-6"><a href="#cb72-6" aria-hidden="true" tabindex="-1"></a>        <span class="at">color =</span> <span class="st">"white"</span>, <span class="at">fill =</span> <span class="st">"#56B4E9"</span>, <span class="at">bins =</span> <span class="dv">30</span>) <span class="sc">+</span></span>
+<span id="cb72-7"><a href="#cb72-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> density)) <span class="sc">+</span></span>
+<span id="cb72-8"><a href="#cb72-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
+<span id="cb72-9"><a href="#cb72-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb72-10"><a href="#cb72-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">x =</span> <span class="st">"Values"</span>,</span>
+<span id="cb72-11"><a href="#cb72-11" aria-hidden="true" tabindex="-1"></a>      <span class="at">y =</span> <span class="st">"Density"</span>,</span>
+<span id="cb72-12"><a href="#cb72-12" aria-hidden="true" tabindex="-1"></a>      <span class="at">title =</span> <span class="st">"Histogram of Residuals from the ARMA Model"</span></span>
+<span id="cb72-13"><a href="#cb72-13" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">+</span></span>
+<span id="cb72-14"><a href="#cb72-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme</span>(<span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">hjust =</span> <span class="fl">0.5</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="chapter_6_lesson_2_files/figure-html/unnamed-chunk-25-3.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>If few or none of the acf and pacf values are significant and the histogram looks roughly normal, the ARMA(3,1) model adequately accounts for the autocorrelation left in the residuals of Model 1. A significant spike at lag 12 or 24 would suggest seasonal autocorrelation that the monthly indicators did not capture.</p>
+</div>
+</div>
+</div>
+<p><a href="javascript:showhide('Solutions2')" style="font-size:.8em;">Small-Group Activity: Fitting an ARMA(p,q) Model to the Retail Data</a></p>
+<div id="Solutions2" style="display:none;">
+<!-- Check Your Understanding -->
+<div class="callout callout-style-default callout-tip no-icon callout-titled" title="Check Your Understanding">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Check Your Understanding
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li>Select an appropriate model to fit the time series using the AIC, AICc, or BIC critera.</li>
+</ul>
+<p>We model the natural logarithm of sales. We compare the cubic model given in the lesson with linear and quadratic versions of the same structure, which allow the trend to change during and after the Great Recession. To keep the forecasts on the log scale (so we can add the residual forecasts to them), we store the logarithm in its own column, <code>log_sales</code>.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb73"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a>retail_sol_ts <span class="ot">&lt;-</span> retail_ts <span class="sc">|&gt;</span></span>
+<span id="cb73-2"><a href="#cb73-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">log_sales =</span> <span class="fu">log</span>(sales_millions))</span>
+<span id="cb73-3"><a href="#cb73-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb73-4"><a href="#cb73-4" aria-hidden="true" tabindex="-1"></a>retail_lm <span class="ot">&lt;-</span> retail_sol_ts <span class="sc">|&gt;</span></span>
+<span id="cb73-5"><a href="#cb73-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">model</span>(</span>
+<span id="cb73-6"><a href="#cb73-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">linear =</span> <span class="fu">TSLM</span>(log_sales <span class="sc">~</span></span>
+<span id="cb73-7"><a href="#cb73-7" aria-hidden="true" tabindex="-1"></a>        (in_great_recession <span class="sc">*</span> std_t) <span class="sc">+</span> (after_great_recession <span class="sc">*</span> std_t)</span>
+<span id="cb73-8"><a href="#cb73-8" aria-hidden="true" tabindex="-1"></a>        <span class="sc">+</span> month_index</span>
+<span id="cb73-9"><a href="#cb73-9" aria-hidden="true" tabindex="-1"></a>      ),</span>
+<span id="cb73-10"><a href="#cb73-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">quadratic =</span> <span class="fu">TSLM</span>(log_sales <span class="sc">~</span></span>
+<span id="cb73-11"><a href="#cb73-11" aria-hidden="true" tabindex="-1"></a>        (in_great_recession <span class="sc">*</span> std_t) <span class="sc">+</span> (after_great_recession <span class="sc">*</span> std_t)</span>
+<span id="cb73-12"><a href="#cb73-12" aria-hidden="true" tabindex="-1"></a>        <span class="sc">+</span> (in_great_recession <span class="sc">*</span> <span class="fu">I</span>(std_t<span class="sc">^</span><span class="dv">2</span>) ) <span class="sc">+</span> (after_great_recession <span class="sc">*</span> <span class="fu">I</span>(std_t<span class="sc">^</span><span class="dv">2</span>) )</span>
+<span id="cb73-13"><a href="#cb73-13" aria-hidden="true" tabindex="-1"></a>        <span class="sc">+</span> month_index</span>
+<span id="cb73-14"><a href="#cb73-14" aria-hidden="true" tabindex="-1"></a>      ),</span>
+<span id="cb73-15"><a href="#cb73-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">cubic =</span> <span class="fu">TSLM</span>(log_sales <span class="sc">~</span></span>
+<span id="cb73-16"><a href="#cb73-16" aria-hidden="true" tabindex="-1"></a>        (in_great_recession <span class="sc">*</span> std_t) <span class="sc">+</span> (after_great_recession <span class="sc">*</span> std_t)</span>
+<span id="cb73-17"><a href="#cb73-17" aria-hidden="true" tabindex="-1"></a>        <span class="sc">+</span> (in_great_recession <span class="sc">*</span> <span class="fu">I</span>(std_t<span class="sc">^</span><span class="dv">2</span>) ) <span class="sc">+</span> (after_great_recession <span class="sc">*</span> <span class="fu">I</span>(std_t<span class="sc">^</span><span class="dv">2</span>) )</span>
+<span id="cb73-18"><a href="#cb73-18" aria-hidden="true" tabindex="-1"></a>        <span class="sc">+</span> (in_great_recession <span class="sc">*</span> <span class="fu">I</span>(std_t<span class="sc">^</span><span class="dv">3</span>) ) <span class="sc">+</span> (after_great_recession <span class="sc">*</span> <span class="fu">I</span>(std_t<span class="sc">^</span><span class="dv">3</span>) )</span>
+<span id="cb73-19"><a href="#cb73-19" aria-hidden="true" tabindex="-1"></a>        <span class="sc">+</span> month_index</span>
+<span id="cb73-20"><a href="#cb73-20" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb73-21"><a href="#cb73-21" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb73-22"><a href="#cb73-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb73-23"><a href="#cb73-23" aria-hidden="true" tabindex="-1"></a>retail_lm <span class="sc">|&gt;</span></span>
+<span id="cb73-24"><a href="#cb73-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">glance</span>() <span class="sc">|&gt;</span></span>
+<span id="cb73-25"><a href="#cb73-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(.model, AIC, AICc, BIC) <span class="sc">|&gt;</span></span>
+<span id="cb73-26"><a href="#cb73-26" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">format =</span> <span class="st">"html"</span>, <span class="at">align =</span> <span class="st">'cccc'</span>, <span class="at">escape =</span> <span class="cn">FALSE</span>, <span class="at">width =</span> <span class="cn">NA</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb73-27"><a href="#cb73-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable_styling</span>(<span class="at">full_width =</span> <span class="cn">FALSE</span>, <span class="st">"striped"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="table table-striped caption-top table-sm small">
+<thead>
+<tr class="header">
+<th style="text-align: center;" data-quarto-table-cell-role="th">.model</th>
+<th style="text-align: center;" data-quarto-table-cell-role="th">AIC</th>
+<th style="text-align: center;" data-quarto-table-cell-role="th">AICc</th>
+<th style="text-align: center;" data-quarto-table-cell-role="th">BIC</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">linear</td>
+<td style="text-align: center;">-2428.689</td>
+<td style="text-align: center;">-2426.538</td>
+<td style="text-align: center;">-2359.927</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">quadratic</td>
+<td style="text-align: center;">-2437.368</td>
+<td style="text-align: center;">-2434.434</td>
+<td style="text-align: center;">-2357.146</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">cubic</td>
+<td style="text-align: center;">-2433.190</td>
+<td style="text-align: center;">-2429.344</td>
+<td style="text-align: center;">-2341.508</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The quadratic model has the lowest AICc, so we use it as Model 1.</p>
+<ul>
+<li>Determine the best <span class="math inline">\(ARMA(p,q)\)</span> model for the residuals.</li>
+</ul>
+<p>The lesson’s table compares every <span class="math inline">\(ARMA(p,q)\)</span> model with <span class="math inline">\(p, q \le 5\)</span>. Rather than fit all 36 models again, we let <code>ARIMA()</code> search the same set of models exhaustively (<code>stepwise = FALSE</code>, <code>approximation = FALSE</code>) and return the one with the lowest AICc.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a>retail_resid <span class="ot">&lt;-</span> retail_best_lm <span class="sc">|&gt;</span></span>
+<span id="cb74-2"><a href="#cb74-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">residuals</span>() <span class="sc">|&gt;</span></span>
+<span id="cb74-3"><a href="#cb74-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>.model)</span>
+<span id="cb74-4"><a href="#cb74-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb74-5"><a href="#cb74-5" aria-hidden="true" tabindex="-1"></a>retail_arma <span class="ot">&lt;-</span> retail_resid <span class="sc">|&gt;</span></span>
+<span id="cb74-6"><a href="#cb74-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">model</span>(</span>
+<span id="cb74-7"><a href="#cb74-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">arma =</span> <span class="fu">ARIMA</span>(.resid <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">pdq</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">5</span>,<span class="dv">0</span>,<span class="dv">0</span><span class="sc">:</span><span class="dv">5</span>) <span class="sc">+</span> <span class="fu">PDQ</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>),</span>
+<span id="cb74-8"><a href="#cb74-8" aria-hidden="true" tabindex="-1"></a>                 <span class="at">stepwise =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb74-9"><a href="#cb74-9" aria-hidden="true" tabindex="-1"></a>                 <span class="at">approximation =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb74-10"><a href="#cb74-10" aria-hidden="true" tabindex="-1"></a>                 <span class="at">order_constraint =</span> p <span class="sc">+</span> q <span class="sc">&lt;=</span> <span class="dv">10</span>)</span>
+<span id="cb74-11"><a href="#cb74-11" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb74-12"><a href="#cb74-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb74-13"><a href="#cb74-13" aria-hidden="true" tabindex="-1"></a><span class="co"># The selected model</span></span>
+<span id="cb74-14"><a href="#cb74-14" aria-hidden="true" tabindex="-1"></a>retail_arma</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code># A mable: 1 x 1
+                    arma
+                 &lt;model&gt;
+1 &lt;ARIMA(4,0,3) w/ mean&gt;</code></pre>
+</div>
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb76"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a>retail_arma <span class="sc">|&gt;</span></span>
+<span id="cb76-2"><a href="#cb76-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tidy</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 8 × 6
+  .model term       estimate std.error statistic  p.value
+  &lt;chr&gt;  &lt;chr&gt;         &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;
+1 arma   ar1       0.301       0.102      2.95   3.37e- 3
+2 arma   ar2      -0.0153      0.0651    -0.234  8.15e- 1
+3 arma   ar3       0.679       0.0532    12.7    1.22e-30
+4 arma   ar4      -0.545       0.0635    -8.58   3.40e-16
+5 arma   ma1       0.214       0.111      1.92   5.54e- 2
+6 arma   ma2       0.240       0.107      2.25   2.49e- 2
+7 arma   ma3      -0.510       0.0959    -5.32   1.88e- 7
+8 arma   constant  0.0000837   0.00101    0.0826 9.34e- 1</code></pre>
+</div>
+</div>
+<p>We check the residuals of the selected model.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb78"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a>retail_arma <span class="sc">|&gt;</span></span>
+<span id="cb78-2"><a href="#cb78-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">residuals</span>() <span class="sc">|&gt;</span></span>
+<span id="cb78-3"><a href="#cb78-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ACF</span>() <span class="sc">|&gt;</span></span>
+<span id="cb78-4"><a href="#cb78-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">autoplot</span>(<span class="at">var =</span> .resid)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="chapter_6_lesson_2_files/figure-html/unnamed-chunk-29-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb79"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a>retail_arma <span class="sc">|&gt;</span></span>
+<span id="cb79-2"><a href="#cb79-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">residuals</span>() <span class="sc">|&gt;</span></span>
+<span id="cb79-3"><a href="#cb79-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">PACF</span>() <span class="sc">|&gt;</span></span>
+<span id="cb79-4"><a href="#cb79-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">autoplot</span>(<span class="at">var =</span> .resid)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="chapter_6_lesson_2_files/figure-html/unnamed-chunk-29-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb80"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a>retail_arma <span class="sc">|&gt;</span></span>
+<span id="cb80-2"><a href="#cb80-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">residuals</span>() <span class="sc">|&gt;</span></span>
+<span id="cb80-3"><a href="#cb80-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span></span>
+<span id="cb80-4"><a href="#cb80-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">density =</span> <span class="fu">dnorm</span>(.resid, <span class="fu">mean</span>(.resid), <span class="fu">sd</span>(.resid))) <span class="sc">|&gt;</span></span>
+<span id="cb80-5"><a href="#cb80-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> .resid)) <span class="sc">+</span></span>
+<span id="cb80-6"><a href="#cb80-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_histogram</span>(<span class="fu">aes</span>(<span class="at">y =</span> <span class="fu">after_stat</span>(density)),</span>
+<span id="cb80-7"><a href="#cb80-7" aria-hidden="true" tabindex="-1"></a>        <span class="at">color =</span> <span class="st">"white"</span>, <span class="at">fill =</span> <span class="st">"#56B4E9"</span>, <span class="at">bins =</span> <span class="dv">30</span>) <span class="sc">+</span></span>
+<span id="cb80-8"><a href="#cb80-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> density)) <span class="sc">+</span></span>
+<span id="cb80-9"><a href="#cb80-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
+<span id="cb80-10"><a href="#cb80-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb80-11"><a href="#cb80-11" aria-hidden="true" tabindex="-1"></a>      <span class="at">x =</span> <span class="st">"Values"</span>,</span>
+<span id="cb80-12"><a href="#cb80-12" aria-hidden="true" tabindex="-1"></a>      <span class="at">y =</span> <span class="st">"Density"</span>,</span>
+<span id="cb80-13"><a href="#cb80-13" aria-hidden="true" tabindex="-1"></a>      <span class="at">title =</span> <span class="st">"Histogram of Residuals from the ARMA Model"</span></span>
+<span id="cb80-14"><a href="#cb80-14" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">+</span></span>
+<span id="cb80-15"><a href="#cb80-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme</span>(<span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">hjust =</span> <span class="fl">0.5</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="chapter_6_lesson_2_files/figure-html/unnamed-chunk-29-3.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>If few or none of the acf and pacf values are significant, the ARMA model has captured the autocorrelation in the residuals from Model 1.</p>
+<ul>
+<li>Forecast the data for the next 5 years using the regression model.</li>
+</ul>
+<p>To forecast, we build the future values of the explanatory variables. The time variable is standardized using the mean and standard deviation of <span class="math inline">\(t\)</span> from the original data, and every future month falls after the Great Recession.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb81"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a>n_ahead <span class="ot">&lt;-</span> <span class="dv">60</span> <span class="co"># 5 years of months</span></span>
+<span id="cb81-2"><a href="#cb81-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb81-3"><a href="#cb81-3" aria-hidden="true" tabindex="-1"></a>retail_future <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
+<span id="cb81-4"><a href="#cb81-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">month =</span> <span class="fu">max</span>(retail_sol_ts<span class="sc">$</span>month) <span class="sc">+</span> <span class="dv">1</span><span class="sc">:</span>n_ahead</span>
+<span id="cb81-5"><a href="#cb81-5" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb81-6"><a href="#cb81-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb81-7"><a href="#cb81-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">t =</span> <span class="fu">nrow</span>(retail_sol_ts) <span class="sc">+</span> <span class="dv">1</span><span class="sc">:</span>n_ahead,</span>
+<span id="cb81-8"><a href="#cb81-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">std_t =</span> (t <span class="sc">-</span> <span class="fu">mean</span>(retail_sol_ts<span class="sc">$</span>t)) <span class="sc">/</span> <span class="fu">sd</span>(retail_sol_ts<span class="sc">$</span>t),</span>
+<span id="cb81-9"><a href="#cb81-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">month_number =</span> <span class="fu">month</span>(month),</span>
+<span id="cb81-10"><a href="#cb81-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">month_index =</span> <span class="fu">factor</span>(month_number, <span class="at">levels =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>, <span class="at">labels =</span> month.abb),</span>
+<span id="cb81-11"><a href="#cb81-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">in_great_recession =</span> <span class="dv">0</span>,</span>
+<span id="cb81-12"><a href="#cb81-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">after_great_recession =</span> <span class="dv">1</span></span>
+<span id="cb81-13"><a href="#cb81-13" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb81-14"><a href="#cb81-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tsibble</span>(<span class="at">index =</span> month)</span>
+<span id="cb81-15"><a href="#cb81-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb81-16"><a href="#cb81-16" aria-hidden="true" tabindex="-1"></a>retail_lm_forecast <span class="ot">&lt;-</span> retail_best_lm <span class="sc">|&gt;</span></span>
+<span id="cb81-17"><a href="#cb81-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">forecast</span>(<span class="at">new_data =</span> retail_future)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<ul>
+<li>Forecast the residuals for the next 5 years using ARMA model.</li>
+</ul>
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb82"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb82-1"><a href="#cb82-1" aria-hidden="true" tabindex="-1"></a>retail_resid_forecast <span class="ot">&lt;-</span> retail_arma <span class="sc">|&gt;</span></span>
+<span id="cb82-2"><a href="#cb82-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">forecast</span>(<span class="at">h =</span> n_ahead)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<ul>
+<li>Sum the two forecasted time series and plot the combined series against the original retail sales data.</li>
+</ul>
+<p>Both forecasts are on the log scale, so we add them and then exponentiate to return to millions of dollars.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb83"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb83-1"><a href="#cb83-1" aria-hidden="true" tabindex="-1"></a>retail_combined <span class="ot">&lt;-</span> retail_future <span class="sc">|&gt;</span></span>
+<span id="cb83-2"><a href="#cb83-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span></span>
+<span id="cb83-3"><a href="#cb83-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(month) <span class="sc">|&gt;</span></span>
+<span id="cb83-4"><a href="#cb83-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb83-5"><a href="#cb83-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">log_regression =</span> retail_lm_forecast <span class="sc">|&gt;</span> <span class="fu">pull</span>(.mean),</span>
+<span id="cb83-6"><a href="#cb83-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">log_residual =</span> retail_resid_forecast <span class="sc">|&gt;</span> <span class="fu">pull</span>(.mean),</span>
+<span id="cb83-7"><a href="#cb83-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">regression_only =</span> <span class="fu">exp</span>(log_regression),</span>
+<span id="cb83-8"><a href="#cb83-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">combined =</span> <span class="fu">exp</span>(log_regression <span class="sc">+</span> log_residual)</span>
+<span id="cb83-9"><a href="#cb83-9" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb83-10"><a href="#cb83-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb83-11"><a href="#cb83-11" aria-hidden="true" tabindex="-1"></a>plot_df <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb83-12"><a href="#cb83-12" aria-hidden="true" tabindex="-1"></a>  retail_sol_ts <span class="sc">|&gt;</span></span>
+<span id="cb83-13"><a href="#cb83-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span></span>
+<span id="cb83-14"><a href="#cb83-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">transmute</span>(month, <span class="at">value =</span> sales_millions, <span class="at">Series =</span> <span class="st">"Data"</span>),</span>
+<span id="cb83-15"><a href="#cb83-15" aria-hidden="true" tabindex="-1"></a>  retail_combined <span class="sc">|&gt;</span></span>
+<span id="cb83-16"><a href="#cb83-16" aria-hidden="true" tabindex="-1"></a>    <span class="fu">transmute</span>(month, <span class="at">value =</span> regression_only, <span class="at">Series =</span> <span class="st">"Regression forecast"</span>),</span>
+<span id="cb83-17"><a href="#cb83-17" aria-hidden="true" tabindex="-1"></a>  retail_combined <span class="sc">|&gt;</span></span>
+<span id="cb83-18"><a href="#cb83-18" aria-hidden="true" tabindex="-1"></a>    <span class="fu">transmute</span>(month, <span class="at">value =</span> combined, <span class="at">Series =</span> <span class="st">"Regression + ARMA forecast"</span>)</span>
+<span id="cb83-19"><a href="#cb83-19" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb83-20"><a href="#cb83-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Series =</span> <span class="fu">factor</span>(Series, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"Data"</span>, <span class="st">"Regression forecast"</span>, <span class="st">"Regression + ARMA forecast"</span>)))</span>
+<span id="cb83-21"><a href="#cb83-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb83-22"><a href="#cb83-22" aria-hidden="true" tabindex="-1"></a>plot_df <span class="sc">|&gt;</span></span>
+<span id="cb83-23"><a href="#cb83-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> month, <span class="at">y =</span> value, <span class="at">color =</span> Series, <span class="at">linetype =</span> Series)) <span class="sc">+</span></span>
+<span id="cb83-24"><a href="#cb83-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb83-25"><a href="#cb83-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"#000000"</span>, <span class="st">"#56B4E9"</span>, <span class="st">"#E69F00"</span>), <span class="at">name =</span> <span class="st">""</span>) <span class="sc">+</span></span>
+<span id="cb83-26"><a href="#cb83-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_linetype_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"solid"</span>, <span class="st">"dashed"</span>, <span class="st">"solid"</span>), <span class="at">name =</span> <span class="st">""</span>) <span class="sc">+</span></span>
+<span id="cb83-27"><a href="#cb83-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb83-28"><a href="#cb83-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Month"</span>,</span>
+<span id="cb83-29"><a href="#cb83-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Sales (Millions of U.S. Dollars)"</span>,</span>
+<span id="cb83-30"><a href="#cb83-30" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="fu">paste0</span>(retail_ts<span class="sc">$</span>business[<span class="dv">1</span>], <span class="st">" ("</span>, retail_ts<span class="sc">$</span>naics[<span class="dv">1</span>], <span class="st">")"</span>),</span>
+<span id="cb83-31"><a href="#cb83-31" aria-hidden="true" tabindex="-1"></a>    <span class="at">subtitle =</span> <span class="st">"Observed sales with a 5-year forecast"</span></span>
+<span id="cb83-32"><a href="#cb83-32" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb83-33"><a href="#cb83-33" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
+<span id="cb83-34"><a href="#cb83-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(</span>
+<span id="cb83-35"><a href="#cb83-35" aria-hidden="true" tabindex="-1"></a>    <span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">hjust =</span> <span class="fl">0.5</span>),</span>
+<span id="cb83-36"><a href="#cb83-36" aria-hidden="true" tabindex="-1"></a>    <span class="at">plot.subtitle =</span> <span class="fu">element_text</span>(<span class="at">hjust =</span> <span class="fl">0.5</span>),</span>
+<span id="cb83-37"><a href="#cb83-37" aria-hidden="true" tabindex="-1"></a>    <span class="at">legend.position =</span> <span class="st">"top"</span></span>
+<span id="cb83-38"><a href="#cb83-38" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="chapter_6_lesson_2_files/figure-html/unnamed-chunk-32-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The ARMA model adjusts the first few months of the forecast based on the most recent residuals. Because the fitted ARMA model is stationary, its forecasts decay toward the mean of the residuals (approximately zero), so further out the combined forecast is close to the regression forecast.</p>
+</div>
 </div>
 </div>
 

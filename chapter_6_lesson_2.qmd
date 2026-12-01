@@ -361,7 +361,7 @@ The fitted model is:
       \end{cases}
 \end{align*}
 
-However $\hat\beta_1=0.688$ is for our normalized time variable. If we want to put it in terms of changes each month we would divide our estimate by $\sigma_t$ (getting an estimate of 0.0124). If we would want it in terms of changes each year we would multiply by 12 (getting an estimate of 0.148).
+However $\beta_1$ is for our normalized time variable. If we want to put it in terms of changes each month we would divide our estimate by $\sigma_t$ (getting an estimate of 0.0124). If we would want it in terms of changes each year we would multiply by 12 (getting an estimate of 0.148).
 
 
 
@@ -1377,5 +1377,413 @@ model_resid |>
 ## Download Homework
 
 <a href="https://byuistats.github.io/timeseries/homework/homework_6_2.qmd" download="homework_6_2.qmd"> homework_6_2.qmd </a>
+
+:::
+
+
+
+
+
+
+<a href="javascript:showhide('Solutions1')"
+style="font-size:.8em;">Small-Group Activity: Industrial Electricity Consumption in Texas</a>
+
+::: {#Solutions1 style="display:none;"}
+
+<!-- Check Your Understanding -->
+
+::: {.callout-tip icon=false title="Check Your Understanding"}
+
+-   Select an appropriate model to fit the time series using the AIC, AICc, or BIC critera.
+
+We model the natural logarithm of the electricity use, which keeps the size of the seasonal swings roughly constant as the level of the series changes. We compare regression models with a linear, quadratic, and cubic trend, each with a seasonal indicator for the month.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show the code"
+
+# Use a yearmonth index so the series is recognized as regular monthly data
+elec_sol_ts <- elec_ts |>
+  mutate(month = yearmonth(month)) |>
+  as_tsibble(index = month)
+
+elec_lm <- elec_sol_ts |>
+  model(
+    linear    = TSLM(log(megawatthours) ~ std_t + month_index),
+    quadratic = TSLM(log(megawatthours) ~ std_t + I(std_t^2) + month_index),
+    cubic     = TSLM(log(megawatthours) ~ std_t + I(std_t^2) + I(std_t^3) + month_index)
+  )
+
+elec_lm |>
+  glance() |>
+  select(.model, AIC, AICc, BIC) |>
+  knitr::kable(format = "html", align = 'cccc', escape = FALSE, width = NA, row.names = FALSE) |>
+  kable_styling(full_width = FALSE, "striped")
+```
+
+```{r}
+#| echo: false
+
+elec_best_name <- elec_lm |>
+  glance() |>
+  slice_min(AICc, n = 1) |>
+  pull(.model)
+
+elec_best_lm <- elec_lm |>
+  select(all_of(elec_best_name))
+```
+
+The `r elec_best_name` model has the lowest AICc, so we use it as Model 1. (If AIC or BIC point to a different model, either choice can be defended; a simpler model is usually preferred when the values are close.) The coefficients are:
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show the code"
+
+elec_best_lm |>
+  tidy() |>
+  mutate(sig = p.value < 0.05) |>
+  knitr::kable(format = "html", align = 'ccccccc', escape = FALSE, width = NA, row.names = FALSE) |>
+  kable_styling(full_width = FALSE, "striped")
+```
+
+-   Determine the best $ARMA(p,q)$ model for the residuals.
+
+We start with the acf and pacf of the residuals from Model 1.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show the code"
+#| warning: false
+
+elec_best_lm |>
+  residuals() |>
+  ACF() |>
+  autoplot(var = .resid)
+
+elec_best_lm |>
+  residuals() |>
+  PACF() |>
+  autoplot(var = .resid)
+```
+
+Next, we fit $ARMA(p,q)$ models with $p, q \in \{0, 1, 2, 3\}$ to the residuals and compare them.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show the code"
+#| warning: false
+
+elec_arma <- elec_best_lm |>
+  residuals() |>
+  select(-.model) |>
+  model(
+    auto = ARIMA(.resid ~ 1 + pdq(0:3,0,0:3) + PDQ(0, 0, 0)),
+    a000 = ARIMA(.resid ~ 1 + pdq(0,0,0) + PDQ(0, 0, 0)),
+    a001 = ARIMA(.resid ~ 1 + pdq(0,0,1) + PDQ(0, 0, 0)),
+    a002 = ARIMA(.resid ~ 1 + pdq(0,0,2) + PDQ(0, 0, 0)),
+    a003 = ARIMA(.resid ~ 1 + pdq(0,0,3) + PDQ(0, 0, 0)),
+    a100 = ARIMA(.resid ~ 1 + pdq(1,0,0) + PDQ(0, 0, 0)),
+    a101 = ARIMA(.resid ~ 1 + pdq(1,0,1) + PDQ(0, 0, 0)),
+    a102 = ARIMA(.resid ~ 1 + pdq(1,0,2) + PDQ(0, 0, 0)),
+    a103 = ARIMA(.resid ~ 1 + pdq(1,0,3) + PDQ(0, 0, 0)),
+    a200 = ARIMA(.resid ~ 1 + pdq(2,0,0) + PDQ(0, 0, 0)),
+    a201 = ARIMA(.resid ~ 1 + pdq(2,0,1) + PDQ(0, 0, 0)),
+    a202 = ARIMA(.resid ~ 1 + pdq(2,0,2) + PDQ(0, 0, 0)),
+    a203 = ARIMA(.resid ~ 1 + pdq(2,0,3) + PDQ(0, 0, 0)),
+    a300 = ARIMA(.resid ~ 1 + pdq(3,0,0) + PDQ(0, 0, 0)),
+    a301 = ARIMA(.resid ~ 1 + pdq(3,0,1) + PDQ(0, 0, 0)),
+    a302 = ARIMA(.resid ~ 1 + pdq(3,0,2) + PDQ(0, 0, 0)),
+    a303 = ARIMA(.resid ~ 1 + pdq(3,0,3) + PDQ(0, 0, 0))
+  )
+
+elec_arma |>
+  glance() |>
+  select(.model, sigma2, AIC, AICc, BIC) |>
+  knitr::kable(format = "html", align = 'ccccc', escape = FALSE, width = NA, row.names = FALSE) |>
+  kable_styling(full_width = FALSE, "striped")
+```
+
+```{r}
+#| echo: false
+
+arma_label <- function(name) {
+  paste0("ARMA(", substr(name, 2, 2), ",", substr(name, 4, 4), ")")
+}
+
+elec_arma_name <- elec_arma |>
+  select(-auto) |>
+  glance() |>
+  slice_min(AICc, n = 1) |>
+  pull(.model)
+```
+
+The model with the lowest AICc is the `r arma_label(elec_arma_name)` model. Its coefficients are:
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show the code"
+
+elec_arma |>
+  select(all_of(elec_arma_name)) |>
+  tidy()
+```
+
+To check this model, we look at the acf, pacf, and histogram of its residuals.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show the code"
+#| warning: false
+
+elec_arma_resid <- elec_arma |>
+  select(all_of(elec_arma_name)) |>
+  residuals()
+
+elec_arma_resid |>
+  ACF() |>
+  autoplot(var = .resid)
+
+elec_arma_resid |>
+  PACF() |>
+  autoplot(var = .resid)
+
+elec_arma_resid |>
+  as_tibble() |>
+  mutate(density = dnorm(.resid, mean(.resid), sd(.resid))) |>
+  ggplot(aes(x = .resid)) +
+    geom_histogram(aes(y = after_stat(density)),
+        color = "white", fill = "#56B4E9", bins = 30) +
+    geom_line(aes(y = density)) +
+    theme_bw() +
+    labs(
+      x = "Values",
+      y = "Density",
+      title = "Histogram of Residuals from the ARMA Model"
+    ) +
+    theme(plot.title = element_text(hjust = 0.5))
+```
+
+If few or none of the acf and pacf values are significant and the histogram looks roughly normal, the `r arma_label(elec_arma_name)` model adequately accounts for the autocorrelation left in the residuals of Model 1. A significant spike at lag 12 or 24 would suggest seasonal autocorrelation that the monthly indicators did not capture.
+
+:::
+
+:::
+
+
+
+
+<a href="javascript:showhide('Solutions2')"
+style="font-size:.8em;">Small-Group Activity: Fitting an ARMA(p,q) Model to the Retail Data</a>
+
+::: {#Solutions2 style="display:none;"}
+
+<!-- Check Your Understanding -->
+
+::: {.callout-tip icon=false title="Check Your Understanding"}
+
+-   Select an appropriate model to fit the time series using the AIC, AICc, or BIC critera.
+
+We model the natural logarithm of sales. We compare the cubic model given in the lesson with linear and quadratic versions of the same structure, which allow the trend to change during and after the Great Recession. To keep the forecasts on the log scale (so we can add the residual forecasts to them), we store the logarithm in its own column, `log_sales`.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show the code"
+
+retail_sol_ts <- retail_ts |>
+  mutate(log_sales = log(sales_millions))
+
+retail_lm <- retail_sol_ts |>
+  model(
+    linear = TSLM(log_sales ~
+        (in_great_recession * std_t) + (after_great_recession * std_t)
+        + month_index
+      ),
+    quadratic = TSLM(log_sales ~
+        (in_great_recession * std_t) + (after_great_recession * std_t)
+        + (in_great_recession * I(std_t^2) ) + (after_great_recession * I(std_t^2) )
+        + month_index
+      ),
+    cubic = TSLM(log_sales ~
+        (in_great_recession * std_t) + (after_great_recession * std_t)
+        + (in_great_recession * I(std_t^2) ) + (after_great_recession * I(std_t^2) )
+        + (in_great_recession * I(std_t^3) ) + (after_great_recession * I(std_t^3) )
+        + month_index
+      )
+  )
+
+retail_lm |>
+  glance() |>
+  select(.model, AIC, AICc, BIC) |>
+  knitr::kable(format = "html", align = 'cccc', escape = FALSE, width = NA, row.names = FALSE) |>
+  kable_styling(full_width = FALSE, "striped")
+```
+
+```{r}
+#| echo: false
+
+retail_best_name <- retail_lm |>
+  glance() |>
+  slice_min(AICc, n = 1) |>
+  pull(.model)
+
+retail_best_lm <- retail_lm |>
+  select(all_of(retail_best_name))
+```
+
+The `r retail_best_name` model has the lowest AICc, so we use it as Model 1.
+
+-   Determine the best $ARMA(p,q)$ model for the residuals.
+
+The lesson's table compares every $ARMA(p,q)$ model with $p, q \le 5$. Rather than fit all 36 models again, we let `ARIMA()` search the same set of models exhaustively (`stepwise = FALSE`, `approximation = FALSE`) and return the one with the lowest AICc.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show the code"
+#| warning: false
+
+retail_resid <- retail_best_lm |>
+  residuals() |>
+  select(-.model)
+
+retail_arma <- retail_resid |>
+  model(
+    arma = ARIMA(.resid ~ 1 + pdq(0:5,0,0:5) + PDQ(0, 0, 0),
+                 stepwise = FALSE,
+                 approximation = FALSE,
+                 order_constraint = p + q <= 10)
+  )
+
+# The selected model
+retail_arma
+
+retail_arma |>
+  tidy()
+```
+
+We check the residuals of the selected model.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show the code"
+#| warning: false
+
+retail_arma |>
+  residuals() |>
+  ACF() |>
+  autoplot(var = .resid)
+
+retail_arma |>
+  residuals() |>
+  PACF() |>
+  autoplot(var = .resid)
+
+retail_arma |>
+  residuals() |>
+  as_tibble() |>
+  mutate(density = dnorm(.resid, mean(.resid), sd(.resid))) |>
+  ggplot(aes(x = .resid)) +
+    geom_histogram(aes(y = after_stat(density)),
+        color = "white", fill = "#56B4E9", bins = 30) +
+    geom_line(aes(y = density)) +
+    theme_bw() +
+    labs(
+      x = "Values",
+      y = "Density",
+      title = "Histogram of Residuals from the ARMA Model"
+    ) +
+    theme(plot.title = element_text(hjust = 0.5))
+```
+
+If few or none of the acf and pacf values are significant, the ARMA model has captured the autocorrelation in the residuals from Model 1.
+
+-   Forecast the data for the next 5 years using the regression model.
+
+To forecast, we build the future values of the explanatory variables. The time variable is standardized using the mean and standard deviation of $t$ from the original data, and every future month falls after the Great Recession.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show the code"
+
+n_ahead <- 60 # 5 years of months
+
+retail_future <- tibble(
+    month = max(retail_sol_ts$month) + 1:n_ahead
+  ) |>
+  mutate(
+    t = nrow(retail_sol_ts) + 1:n_ahead,
+    std_t = (t - mean(retail_sol_ts$t)) / sd(retail_sol_ts$t),
+    month_number = month(month),
+    month_index = factor(month_number, levels = 1:12, labels = month.abb),
+    in_great_recession = 0,
+    after_great_recession = 1
+  ) |>
+  as_tsibble(index = month)
+
+retail_lm_forecast <- retail_best_lm |>
+  forecast(new_data = retail_future)
+```
+
+-   Forecast the residuals for the next 5 years using ARMA model.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show the code"
+
+retail_resid_forecast <- retail_arma |>
+  forecast(h = n_ahead)
+```
+
+-   Sum the two forecasted time series and plot the combined series against the original retail sales data.
+
+Both forecasts are on the log scale, so we add them and then exponentiate to return to millions of dollars.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show the code"
+#| warning: false
+
+retail_combined <- retail_future |>
+  as_tibble() |>
+  select(month) |>
+  mutate(
+    log_regression = retail_lm_forecast |> pull(.mean),
+    log_residual = retail_resid_forecast |> pull(.mean),
+    regression_only = exp(log_regression),
+    combined = exp(log_regression + log_residual)
+  )
+
+plot_df <- bind_rows(
+  retail_sol_ts |>
+    as_tibble() |>
+    transmute(month, value = sales_millions, Series = "Data"),
+  retail_combined |>
+    transmute(month, value = regression_only, Series = "Regression forecast"),
+  retail_combined |>
+    transmute(month, value = combined, Series = "Regression + ARMA forecast")
+) |>
+  mutate(Series = factor(Series, levels = c("Data", "Regression forecast", "Regression + ARMA forecast")))
+
+plot_df |>
+  ggplot(aes(x = month, y = value, color = Series, linetype = Series)) +
+  geom_line() +
+  scale_color_manual(values = c("#000000", "#56B4E9", "#E69F00"), name = "") +
+  scale_linetype_manual(values = c("solid", "dashed", "solid"), name = "") +
+  labs(
+    x = "Month",
+    y = "Sales (Millions of U.S. Dollars)",
+    title = paste0(retail_ts$business[1], " (", retail_ts$naics[1], ")"),
+    subtitle = "Observed sales with a 5-year forecast"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    plot.subtitle = element_text(hjust = 0.5),
+    legend.position = "top"
+  )
+```
+
+The ARMA model adjusts the first few months of the forecast based on the most recent residuals. Because the fitted ARMA model is stationary, its forecasts decay toward the mean of the residuals (approximately zero), so further out the combined forecast is close to the regression forecast.
+
+:::
 
 :::
