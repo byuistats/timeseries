@@ -1589,7 +1589,10 @@ We model the natural logarithm of sales. We compare the cubic model given in the
 #| code-fold: true
 #| code-summary: "Show the code"
 
+# Keep only months with observed sales, so the forecasts begin
+# immediately after the last observed value (no gap in the plot)
 retail_sol_ts <- retail_ts |>
+  filter(!is.na(sales_millions)) |>
   mutate(log_sales = log(sales_millions))
 
 retail_lm <- retail_sol_ts |>
@@ -1698,7 +1701,7 @@ If few or none of the acf and pacf values are significant, the ARMA model has ca
 
 -   Forecast the data for the next 5 years using the regression model.
 
-To forecast, we build the future values of the explanatory variables. The time variable is standardized using the mean and standard deviation of $t$ from the original data, and every future month falls after the Great Recession.
+To forecast, we build the future values of the explanatory variables, starting with the month after the last observed sales value. The time variable is standardized using the same mean and standard deviation of $t$ that were used to fit the model, and every future month falls after the Great Recession.
 
 ```{r}
 #| code-fold: true
@@ -1710,8 +1713,9 @@ retail_future <- tibble(
     month = max(retail_sol_ts$month) + 1:n_ahead
   ) |>
   mutate(
-    t = nrow(retail_sol_ts) + 1:n_ahead,
-    std_t = (t - mean(retail_sol_ts$t)) / sd(retail_sol_ts$t),
+    t = max(retail_sol_ts$t) + 1:n_ahead,
+    # use the mean and sd of t from retail_ts, which defined std_t for the fit
+    std_t = (t - mean(retail_ts$t)) / sd(retail_ts$t),
     month_number = month(month),
     month_index = factor(month_number, levels = 1:12, labels = month.abb),
     in_great_recession = 0,
